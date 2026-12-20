@@ -1,1 +1,1 @@
-"""Feature utilities for the DNA sequence classification project."""
+"""DNA sequence ML project source package."""

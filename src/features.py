@@ -5,8 +5,6 @@ and optionally N (an ambiguous nucleotide). Windows containing N are omitted
 from k-mer output; GC content is calculated over canonical A/C/G/T bases.
 """
 
-from collections.abc import Iterable
-
 
 _VALID_DNA_SYMBOLS = frozenset("ACGTN")
 _CANONICAL_BASES = frozenset("ACGT")

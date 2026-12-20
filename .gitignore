@@ -4,3 +4,12 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .DS_Store
+
+# Downloaded reference data and generated experiment outputs
+data/real_genome/*.gz
+data/real_genome/*.fna
+data/real_genome/*.gff
+results/real_genome/*.json
+
+data/real_genome/*.part
+results/real_genome/*.png

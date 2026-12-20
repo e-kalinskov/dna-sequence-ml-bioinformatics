@@ -1,0 +1,77 @@
+{
+  "assembly": "GCF_000005845.2",
+  "replicon": "NC_000913.3",
+  "retrieved_utc": "2026-12-20T12:16:39.347783+00:00",
+  "window_size": 300,
+  "genomic_block_size": 100000,
+  "purity_threshold": 0.9,
+  "n_windows": 11502,
+  "class_counts": {
+    "CDS": 11242,
+    "intergenic": 260
+  },
+  "train_windows": 9066,
+  "test_windows": 2436,
+  "train_groups": 37,
+  "test_groups": 10,
+  "accuracy": 0.9815270935960592,
+  "classification_report": {
+    "CDS": {
+      "precision": 0.9838442419221209,
+      "recall": 0.997480050398992,
+      "f1-score": 0.9906152241918665,
+      "support": 2381.0
+    },
+    "intergenic": {
+      "precision": 0.7272727272727273,
+      "recall": 0.2909090909090909,
+      "f1-score": 0.4155844155844156,
+      "support": 55.0
+    },
+    "accuracy": 0.9815270935960592,
+    "macro avg": {
+      "precision": 0.8555584845974241,
+      "recall": 0.6441945706540415,
+      "f1-score": 0.7030998198881411,
+      "support": 2436.0
+    },
+    "weighted avg": {
+      "precision": 0.9780513711069664,
+      "recall": 0.9815270935960592,
+      "f1-score": 0.9776321804835701,
+      "support": 2436.0
+    }
+  },
+  "confusion_matrix_labels": [
+    "CDS",
+    "intergenic"
+  ],
+  "confusion_matrix": [
+    [
+      2375,
+      6
+    ],
+    [
+      39,
+      16
+    ]
+  ],
+  "roc_auc_cds": 0.9795311366499942,
+  "provenance": {
+    "fasta": {
+      "url": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/GCF_000005845.2_ASM584v2/GCF_000005845.2_ASM584v2_genomic.fna.gz",
+      "sha256": "a96d3cfa58c88d477013c768f90a11d2386d42a70d566abfb6d9013dcbd24255"
+    },
+    "gff": {
+      "url": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/GCF_000005845.2_ASM584v2/GCF_000005845.2_ASM584v2_genomic.gff.gz",
+      "sha256": "afdf03dc1d06e423d874ee29d9e0df14f5d32baf893f4da9f93aa721eb5f495e"
+    }
+  },
+  "notes": [
+    "Single reference chromosome; this is not external-strain validation.",
+    "Only high-purity fixed windows are retained; mixed/ambiguous windows are discarded.",
+    "Genomic blocks are kept separate between train and test to reduce local sequence leakage.",
+    "CDS is defined by annotated CDS coverage; intergenic is outside the union of gene/pseudogene intervals.",
+    "Performance is descriptive and requires independent validation on another strain/assembly."
+  ]
+}
