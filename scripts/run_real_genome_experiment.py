@@ -25,7 +25,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 
-from src.real_genome import build_labeled_windows
+from src.real_genome import build_labeled_windows, canonical_kmer_tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "real_genome"
@@ -128,7 +128,7 @@ def main():
 
     train_idx, test_idx = select_group_split(frame["label"], frame["group"])
     model = Pipeline([
-        ("kmer", CountVectorizer(analyzer="char", ngram_range=(3, 3), lowercase=False)),
+        ("kmer", CountVectorizer(tokenizer=canonical_kmer_tokens, token_pattern=None, lowercase=False)),
         ("classifier", RandomForestClassifier(
             n_estimators=300, class_weight="balanced", random_state=42, n_jobs=-1
         )),
