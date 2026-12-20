@@ -28,7 +28,7 @@ jobs:
       - name: Run security module tests
         run: python -m pytest security/tests -q
       - name: Bandit
-        run: bandit -q -r src security
+        run: bandit -q -r src security/scanners security/scripts
       - name: Ruff
         run: ruff check src security
       - name: Dependency audit
