@@ -1,4 +1,5 @@
 import pytest
+
 from src.real_genome import build_labeled_windows, merge_intervals, overlap_length
 
 
