@@ -94,6 +94,23 @@ python -m scripts.plot_validation
 
 The report records source and input hashes, class composition, test-block membership, per-split metrics, exact-match counts and external metrics. See the [validation protocol](results/README.md#repeated-grouped-and-cross-reference-validation) and [input provenance](data/real_genome/README.md#additional-reference-assemblies).
 
+### Measured validation results
+
+On the five MG1655 grouped holdouts, 3-mer logistic regression had mean balanced accuracy 92.23% (SD 1.39 percentage points), compared with 88.74% (SD 0.95 pp) for GC logistic and 70.99% (SD 4.50 pp) for Random Forest. The original seed-42 comparison reproduced all its metrics. The forest's seed-42 balanced accuracy was the highest of these five splits.
+
+| Model | MG1655 mean balanced acc. | W3110 balanced acc. | *B. subtilis* balanced acc. | *B. subtilis* intergenic AP |
+| --- | ---: | ---: | ---: | ---: |
+| Majority | 50.00% | 50.00% | 50.00% | 0.0151 |
+| GC logistic | 88.74% | 86.28% | 68.31% | 0.1791 |
+| 3-mer logistic | 92.23% | 91.47% | 72.82% | 0.2882 |
+| 3-mer Random Forest | 70.99% | 73.30% | 64.01% | 0.1378 |
+
+![Measured cross-reference validation](results/published/cross_reference_validation.png)
+
+W3110 shares 11,824 of 11,838 eligible windows (99.88%) with the source chromosome; only 14 windows (two intergenic) had no exact source match, too few for reliable subset conclusions. *B. subtilis* has no exact 300-base source matches among 10,422 eligible windows. 3-mer logistic retains high intergenic recall (97.45%) but only 2.80% precision, so high recall does not establish practical generalization. Its average precision exceeds the target minority prevalence (1.51%) but falls relative to within-source evaluation.
+
+The [archived measured JSON](results/published/cross_reference_validation.json) and [full interpretation](results/README.md#measured-validation-results) document these limitations. Exact-match filtering does not exclude near matches and homologs.
+
 ## Data and evaluation
 
 - The matched genomic FASTA and GFF3 are downloaded from NCBI RefSeq; checksums must match the archived inputs.
@@ -148,5 +165,5 @@ tests/                      # offline unit tests
 
 ## Limitations and next steps
 
-The real-data task concerns high-purity windows on a single reference chromosome. It is not gene finding, promoter detection, clinical prediction or a demonstration of generalization to other strains. The initial and follow-up evaluations contain only 55 and 56 intergenic test windows, respectively. A single block split cannot establish uncertainty across genomic regions. Planned follow-up work includes repeated grouped evaluation and an independently defined test set on another reference assembly. Static analysis and input validation do not prove that the pipeline is secure.
+The real-data task concerns high-purity windows on a single reference chromosome. It is not gene finding, promoter detection, clinical prediction or a demonstration of generalization to other strains. The initial and follow-up evaluations contain only 55 and 56 intergenic test windows, respectively. A single block split cannot establish uncertainty across genomic regions. Repeated grouped and cross-reference evaluation are reported above; further work requires homology-aware splits and broader independent reference coverage. Static analysis and input validation do not prove that the pipeline is secure.
 

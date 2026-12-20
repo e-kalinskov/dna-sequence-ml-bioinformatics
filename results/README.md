@@ -113,3 +113,45 @@ Five fixed seeds (42–46) define 80/20 genomic-block holdouts of the MG1655 ref
 For frozen transfer, the four baselines are fitted once using all eligible MG1655 source windows. Both target references are scored with unchanged fitted models and default decision rules, without target tuning or fitting. Exact full-length forward or reverse-complement matches anywhere in the circular source chromosome are counted. The nonmatching target subset provides a conservative sensitivity analysis; it does not eliminate homologs or approximate duplicates. Target prevalence and per-class mean GC are documented to contextualize differing precision and AP. No clinical or population-wide generalization claim is made.
 
 Generated results: `results/real_genome/cross_reference_validation.json` and `results/real_genome/cross_reference_validation.png`. The pinned numerical/ML versions match the prior model comparison and robustness analyses.
+
+### Measured validation results
+
+Five fixed MG1655 grouped holdouts contained 53–73 intergenic test windows each. Seed 42 reproduced every archived protocol-v2 model metric. No exact strand-canonical training-window matches occurred in these five test partitions. Mean ± population SD (not confidence intervals):
+
+| Model | Balanced accuracy | Intergenic recall | Intergenic precision | Intergenic AP |
+| --- | ---: | ---: | ---: | ---: |
+| Majority | 0.5000 ± 0.0000 | 0.0000 ± 0.0000 | 0.0000 ± 0.0000 | 0.0254 ± 0.0031 |
+| GC logistic | 0.8874 ± 0.0095 | 0.8744 ± 0.0170 | 0.1868 ± 0.0215 | 0.4599 ± 0.0663 |
+| 3-mer logistic | 0.9223 ± 0.0139 | 0.9086 ± 0.0247 | 0.2697 ± 0.0165 | 0.6033 ± 0.0345 |
+| 3-mer RF | 0.7099 ± 0.0450 | 0.4291 ± 0.0901 | 0.5616 ± 0.1172 | 0.5512 ± 0.0961 |
+
+The 3-mer logistic model was stronger on balanced accuracy across these fixed splits; the Random Forest had higher intergenic precision but higher split sensitivity and lower recall. The earlier RF balanced accuracy (0.7992) was the maximum over these five specified splits, illustrating the importance of repeated evaluation.
+
+External reference composition and exact source overlap:
+
+| Target | Eligible windows | Intergenic | Exact source matches | No-exact-match windows (intergenic) |
+| --- | ---: | ---: | ---: | ---: |
+| W3110 | 11,838 | 287 | 11,824 (99.88%) | 14 (2) |
+| *B. subtilis* 168 | 10,422 | 157 | 0 | 10,422 (157) |
+
+Metrics on all target windows, using only MG1655 training data:
+
+| Model | W3110 balanced acc. | W3110 AP | *B. subtilis* balanced acc. | *B. subtilis* recall | *B. subtilis* precision | *B. subtilis* AP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Majority | 0.5000 | 0.0242 | 0.5000 | 0.0000 | 0.0000 | 0.0151 |
+| GC logistic | 0.8628 | 0.3088 | 0.6831 | 0.9873 | 0.0237 | 0.1791 |
+| 3-mer logistic | 0.9147 | 0.5099 | 0.7282 | 0.9745 | 0.0280 | 0.2882 |
+| 3-mer RF | 0.7330 | 0.6046 | 0.6401 | 0.3057 | 0.1543 | 0.1378 |
+
+- W3110 shares 11,824 of 11,838 full-length windows with the source chromosome; its all-window score is not a genuinely independent sequence benchmark. The remaining 14 (only two intergenic) are reported transparently but are too few to support performance conclusions. A match anywhere in the source is a conservative overlap warning, not proof that the exact fragment was itself a training window.
+- *B. subtilis* has no exact 300-base source matches. The 3-mer logistic balanced accuracy drops to 0.7282, despite intergenic recall of 0.9745. Precision is only 0.0280, reflecting many false positives in the target with 0.0151 minority prevalence. Its AP of 0.2882 is above the constant-score prevalence benchmark but far below its within-source mean AP (0.6033).
+- The target also has lower per-class mean GC than MG1655; distribution shift is consistent with the observed transfer degradation, although this experiment does not establish a causal mechanism. External models were trained on all MG1655 windows, while grouped models train on roughly 80% of source blocks, so source/target scores are not an exactly paired estimate of transfer degradation.
+
+The data support an exploratory claim about composition-based discrimination, split sensitivity and limited cross-reference transfer, not a general bacterial gene-finding model. Exact-match filtering does not exclude near matches or homologs. Further work needs homology-aware partitions and several genuinely distinct reference genomes, with model and threshold selection restricted to training/validation data.
+
+The [successful validation workflow](https://github.com/e-kalinskov/dna-sequence-ml-bioinformatics/actions/runs/50626956969) produced the unmodified [published JSON](published/cross_reference_validation.json) (Python 3.11.18; pinned numpy 2.4.6, pandas 3.1.2 and scikit-learn 1.9.1). The downloaded artifact ZIP SHA-256 was verified (`540651a03e007f0ac5d36211f8b89b3ad7f621c1cabd2d64f9d5bbee83e473a5`). Independent local execution with the same numerical/ML versions and Python 3.12.16 reproduced all source hashes, input provenance, split results, and external metrics exactly. The published figure is regenerated from the exact published JSON with target sample-size labels:
+
+```bash
+python -m scripts.plot_validation --input results/published/cross_reference_validation.json \
+    --output results/real_genome/cross_reference_validation.png
+```
