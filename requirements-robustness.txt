@@ -1,0 +1,5 @@
+# Match the numerical/model library versions recorded by protocol v2.
+-r requirements.txt
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1

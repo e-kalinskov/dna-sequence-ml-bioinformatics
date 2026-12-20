@@ -62,3 +62,16 @@ Recreate the published figure from the archived JSON:
 ```bash
 python -m scripts.plot_comparison
 ```
+
+## Controlled sequence-noise robustness
+
+This exploratory follow-up retains the protocol-v2 annotation and split. Four clean-trained baselines and a fixed training-only augmented 3-mer logistic model are evaluated on identical perturbed holdout windows. Reference labels are inherited from the source windows; the experiment does not assert that substitutions preserve biological function.
+
+- Fixed substitution budgets: 0, 1, 3, 6, 15 and 30 of 300 bases (0–10%); positions are sampled without replacement, and replacements are uniform among the three alternatives.
+- Five independent random realizations per nonzero budget, matched across models; seed schedule is recorded. At zero noise only one deterministic evaluation is necessary.
+- Training-only defense: exactly one extra copy per training window with three random substitutions; no held-out windows are augmented for fitting.
+- Reverse-complement test: compare predictions and intergenic scores with those of the clean sequence.
+- Metrics: balanced accuracy, macro F1, intergenic recall/precision/F1/AP, confusion matrices, class-specific and overall prediction flips relative to each model's own clean prediction, and new/corrected errors.
+- Error bars are population standard deviations over five random realizations on the same holdout, **not** confidence intervals for generalization to other genomes or splits.
+
+Run the commands in the main README. Generated outputs are `results/real_genome/ecoli_k12_noise_robustness.json` and `results/real_genome/noise_robustness.png`. The pinned analysis dependencies match the model/numerical versions recorded in the protocol-v2 report. This protocol evaluates non-adaptive random noise, not adversarial optimization, and does not establish biological or cross-strain robustness.

@@ -17,7 +17,7 @@
 - Accidental secret commits: use secret scanning and repository secret protection.
 - Vulnerable dependencies: run dependency audits and update reviewed versions.
 - Data tampering: record source accession, retrieval date, and SHA-256.
-- Adversarial sequence perturbations: evaluate controlled changes and report limitations; do not assume every mutation is biologically plausible.
+- Sequence perturbations: evaluate random, non-adaptive substitutions on held-out windows and compare training-only noise augmentation. Track class-specific errors because a low overall flip rate can conceal minority-class degradation. This is a defensive stress test, not a worst-case adversarial-security guarantee; mutations are not assumed biologically label-preserving.
 
 ## Limitations
 These checks are a starter baseline. They are not a penetration test, do not guarantee absence of vulnerabilities, and need to be adapted as the project grows.

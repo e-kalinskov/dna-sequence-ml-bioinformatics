@@ -58,6 +58,20 @@ The 3-mer logistic model had the highest balanced accuracy and intergenic recall
 
 These results describe a precision–recall trade-off rather than a universal model ranking. See the [complete comparison report](results/published/ecoli_k12_model_comparison.json) and [interpretation](results/README.md).
 
+## Controlled sequence-noise robustness
+
+A third, exploratory experiment tests prediction stability rather than biological function. It uses the protocol-v2 reference inputs and genomic-block split, fits the same four models on clean training windows, and evaluates uniformly random, distinct-position base substitutions on held-out 300 bp windows. Five realizations are evaluated at each nonzero level (1, 3, 6, 15 and 30 substitutions); each model sees the same perturbed windows. Reverse-complement invariance serves as an independent representation control.
+
+A fixed 3-mer logistic-regression variant adds one noisy copy of every training window (three substitutions) to test training-only noise augmentation. Reference annotations are retained for these computational stress tests; mutations are not validated as biologically label-preserving. No test-set tuning, targeted optimization or worst-case adversarial guarantee is claimed.
+
+```bash
+python -m pip install -r requirements-robustness.txt
+python -m scripts.run_robustness_experiment
+python -m scripts.plot_robustness
+```
+
+The report contains clean and noisy metrics, overall and class-specific prediction flip rates, false-positive/false-negative counts, trial-level seeds and confusion matrices, and mean/SD summaries. It records split membership, input and source hashes, and the environment. The workflow uploads the measured JSON and figure; see [robustness protocol](results/README.md#controlled-sequence-noise-robustness).
+
 ## Data and evaluation
 
 - The matched genomic FASTA and GFF3 are downloaded from NCBI RefSeq; checksums must match the archived inputs.

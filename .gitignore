@@ -12,3 +12,4 @@ data/real_genome/*.gff
 results/real_genome/*.json
 
 data/real_genome/*.part
+results/real_genome/*.png
