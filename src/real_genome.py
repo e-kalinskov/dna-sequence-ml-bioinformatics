@@ -58,24 +58,28 @@ def build_labeled_windows(
     cds = merge_intervals(cds_intervals)
     genes = merge_intervals(gene_intervals)
     windows = []
-    for start in range(0, len(seq) - window_size + 1, window_size):
-        end = start + window_size
-        fragment = seq[start:end]
-        if "N" in fragment:
-            continue
-        cds_fraction = overlap_length(start, end, cds) / window_size
-        gene_fraction = overlap_length(start, end, genes) / window_size
-        if cds_fraction >= purity:
-            label = "CDS"
-        elif gene_fraction <= (1.0 - purity):
-            label = "intergenic"
-        else:
-            continue
-        windows.append({
-            "sequence": fragment,
-            "label": label,
-            "start": start,
-            "end": end,
-            "group": start // block_size,
-        })
+    # Reset the non-overlapping window grid at each block boundary so no
+    # sequence window can straddle two groups and leak across the split.
+    for block_start in range(0, len(seq), block_size):
+        block_end = min(block_start + block_size, len(seq))
+        for start in range(block_start, block_end - window_size + 1, window_size):
+            end = start + window_size
+            fragment = seq[start:end]
+            if "N" in fragment:
+                continue
+            cds_fraction = overlap_length(start, end, cds) / window_size
+            gene_fraction = overlap_length(start, end, genes) / window_size
+            if cds_fraction >= purity:
+                label = "CDS"
+            elif gene_fraction <= (1.0 - purity):
+                label = "intergenic"
+            else:
+                continue
+            windows.append({
+                "sequence": fragment,
+                "label": label,
+                "start": start,
+                "end": end,
+                "group": block_start // block_size,
+            })
     return windows
