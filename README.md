@@ -1,245 +1,108 @@
-# DNA Sequence Classification Using K-mer Frequency Features
+# DNA Sequence ML & Security
 
-A reproducible bioinformatics and machine learning demonstration of nucleotide
-composition analysis and k-mer count features for classifying **synthetic**
-DNA sequences.
+An evolving computational-biology project combining DNA sequence machine learning, experiments on public genomic data, and defensive security testing of the data/model/software pipeline.
 
-> **Scope note:** The two labels in this project are `GC-rich` and `AT-rich`.
-> They describe artificial sequence-generation settings. This project does
-> **not** identify promoters, non-coding regions, regulatory elements, or
-> biological function.
+## Project scope
 
-## Project overview
+This repository is being developed as one integrated project with three connected tracks:
 
-This repository contains a small end-to-end workflow for exploring how
-sequence composition can be represented and classified computationally. It
-generates random DNA strings from two deliberately different nucleotide
-probability distributions, examines their GC-content distributions, converts
-sequences into overlapping 3-mer count vectors, and evaluates a Random Forest
-classifier on a held-out test split.
+1. **Bioinformatics & ML** — the original synthetic DNA classification baseline (GC-rich vs AT-rich) and subsequent analysis of real, annotated genomic sequences.
+2. **AI security & robustness** — controlled adversarial testing, input validation, data/model integrity checks, and evaluation of how perturbations affect model behavior.
+3. **Software & supply-chain security** — dependency and source scanning, automated tests, and GitHub Actions.
 
-The experiment is intended to demonstrate a basic computational workflow. It
-is not a validated genomic classifier and its performance should not be
-interpreted as evidence of biological generalization.
+## Existing baseline (preserved)
 
-## Research questions
+The original experiment remains available in `dna_analysis.ipynb`. It generates 400 synthetic sequences (200 per class; length 150), extracts overlapping 3-mer count features, and evaluates a Random Forest classifier using a stratified holdout split.
 
-- How does GC content differ between two synthetic sequence groups generated
-  with different nucleotide probabilities?
-- Can overlapping k-mer count features represent the compositional
-  differences in these sequences?
-- How does a Random Forest perform on a stratified held-out split of this
-  controlled synthetic dataset?
+The baseline's labels encode the synthetic generation probabilities. They are **not biological annotations** and its reported performance must not be interpreted as promoter prediction or biological generalization. See the notebook and the detailed methodology in this README's history for the original experiment.
 
-## Dataset and experimental design
+The reusable feature functions remain in `src/features.py`, with tests in `tests/test_features.py`.
 
-The notebook generates the dataset locally; no external biological dataset is
-required.
-
-| Property | Setting |
-|---|---|
-| Sequence groups | `GC-rich`, `AT-rich` |
-| Sequences per group | 200 |
-| Total sequences | 400 |
-| Sequence length | 150 nucleotides |
-| GC-rich probabilities | A=0.15, C=0.35, G=0.35, T=0.15 |
-| AT-rich probabilities | A=0.35, C=0.15, G=0.15, T=0.35 |
-| Random seed | 42 |
-| Train/test split | 80% / 20%, stratified |
-
-Each nucleotide is sampled independently from the corresponding probability
-distribution. The labels are assigned by the generator and are not derived
-from experimental annotations.
-
-## Methodology
-
-### 1. GC-content analysis
-
-GC content is calculated as the fraction of canonical nucleotides that are G
-or C:
-
-\[
-GC = \frac{N_G + N_C}{N_A + N_C + N_G + N_T}
-\]
-
-The implementation excludes ambiguous `N` symbols from the denominator. It
-raises an error if a sequence contains no canonical A/C/G/T bases.
-
-### 2. K-mer count features
-
-A k-mer is a contiguous subsequence of length \(k\). For a sequence of length
-\(L\), a sequence without ambiguous symbols contains \(L-k+1\) overlapping
-k-mers.
-
-For example:
+## Unified repository layout
 
 ```text
-Sequence: ATGCGT
-3-mers:   ATG, TGC, GCG, CGT
-```
-
-The notebook uses `CountVectorizer` with a custom tokenizer to convert each
-sequence into a vector of 3-mer occurrence counts. Windows containing `N` are
-skipped by the feature utility.
-
-### 3. Classification
-
-A scikit-learn `Pipeline` combines:
-
-1. `CountVectorizer` for 3-mer count features.
-2. `RandomForestClassifier` with 100 trees and a fixed random seed.
-
-The raw sequences are split into training and test sets **before** fitting
-the vectorizer. Because vectorization is part of the pipeline, the k-mer
-vocabulary is learned from the training partition only.
-
-### 4. Evaluation
-
-The notebook reports accuracy, precision, recall, F1-score, and a confusion
-matrix for the held-out test set.
-
-## Results
-
-With the current fixed configuration and random seed, the notebook reports:
-
-| Metric | Test result |
-|---|---:|
-| Accuracy | 1.000 |
-| Precision (AT-rich) | 1.000 |
-| Recall (AT-rich) | 1.000 |
-| F1-score (AT-rich) | 1.000 |
-| Precision (GC-rich) | 1.000 |
-| Recall (GC-rich) | 1.000 |
-| F1-score (GC-rich) | 1.000 |
-
-The test partition contains 80 sequences (40 per class). These results show
-that the two intentionally separated synthetic composition distributions
-are readily distinguishable in this experiment. They do **not** demonstrate
-that the model can identify biological promoters or classify real genomic
-regions.
-
-### Visualizations
-
-**GC-content distribution**
-
-![GC-content distribution](gc_distribution.png)
-
-**Confusion matrix**
-
-![Confusion matrix](confusion_matrix.png)
-
-## Repository structure
-
-```text
-dna-sequence-ml-bioinformatics/
+.
+├── dna_analysis.ipynb          # preserved original synthetic baseline
 ├── src/
-│   └── features.py
-├── tests/
-│   └── test_features.py
-├── dna_analysis.ipynb
-├── gc_distribution.png
-├── confusion_matrix.png
-├── requirements.txt
-├── README.md
-└── .gitignore
+│   ├── features.py              # original DNA feature functions
+│   └── modeling.py              # reusable baseline model factory
+├── tests/                       # unit tests
+├── data/
+│   ├── synthetic/               # generated data; large files are not committed
+│   └── real_genome/              # public reference data; see provenance guide
+├── notebooks/
+│   ├── README.md
+│   └── 02_real_genome_experiment.ipynb (planned)
+├── models/README.md             # model artifact policy
+├── security/
+│   ├── scanners/                # defensive input and repository checks
+│   ├── scripts/                 # audit entry points
+│   ├── tests/
+│   ├── docs/                    # threat model and scope
+│   ├── config/
+│   └── reports/                 # generated reports; do not commit secrets
+└── .github/workflows/           # automated security checks
 ```
 
-## Installation
+## Real biological data: next experiment
 
-Python 3.10 or newer is recommended.
+The planned first real-data study uses the *Escherichia coli* K-12 MG1655 reference genome from NCBI RefSeq (assembly accession `GCF_000005845.2`). The study will use the matching genomic FASTA and GFF3 annotation.
+
+Planned protocol:
+
+1. Download the reference FASTA and GFF3 annotation from the same assembly release and record source URLs, retrieval date, accession/version, and SHA-256 checksums.
+2. Parse CDS features and gene boundaries from GFF3; define intergenic regions as sequence outside the union of annotated gene intervals (not merely outside CDS).
+3. Resolve overlapping annotations and define a non-overlapping window policy before sampling.
+4. Extract fixed-length sequence windows and k-mer/GC features. Record strand handling and boundary policy.
+5. Split by genomic blocks so overlapping or neighboring windows cannot leak across train/test partitions. Verify that every split/fold contains both classes.
+6. Compare the original Random Forest baseline with simple baselines; report class balance, confusion matrix, precision, recall, F1, ROC-AUC where defined, and uncertainty across repeated/grouped evaluation.
+7. Treat validation on another *E. coli* strain or assembly as a separate external-generalization experiment.
+
+**This real-genome experiment is a planned extension, not a completed result.** No biological performance numbers are claimed yet. Synthetic and real-data results must be reported separately.
+
+## AI and software security
+
+The `security/` module provides defensive checks for:
+- path traversal and unsafe file path handling;
+- basic FASTA/GFF3 input validation;
+- accidental secret-like strings in tracked text files (heuristic only);
+- Python code and dependency scanning;
+- unit tests and automated GitHub Actions.
+
+The next model-security stage will add controlled mutation/perturbation experiments, data integrity checks, and model artifact provenance. These tests are for this repository and controlled datasets only.
+
+## Setup
+
+Python 3.10+ is recommended.
 
 ```bash
-git clone https://github.com/e-kalinskov/dna-sequence-ml-bioinformatics.git
-cd dna-sequence-ml-bioinformatics
-
 python -m venv .venv
-```
-
-Activate the virtual environment:
-
-**Windows (PowerShell):**
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-**Linux / macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-## Run the analysis
-
-Launch Jupyter from the repository root:
-
-```bash
-jupyter notebook dna_analysis.ipynb
-```
-
-Run all cells from top to bottom. The notebook regenerates the two PNG
-visualizations in the repository root.
-
-## Run the tests
-
-The feature utility tests use Python's standard `unittest` framework:
-
-```bash
 python -m unittest discover -s tests -v
 ```
 
-## Technical stack
+Security tools are optional locally:
 
-- **Python** — implementation language
-- **NumPy** — reproducible synthetic sequence generation
-- **Pandas** — dataset organization and summary statistics
-- **Matplotlib** — visualizations
-- **scikit-learn** — k-mer vectorization, train/test splitting, Random Forest,
-  and evaluation
-- **Jupyter Notebook** — interactive and reproducible analysis
+```bash
+pip install -r security/requirements-security.txt
+python -m pytest security/tests -q
+python security/scripts/run_audit.py
+```
+
+## Data and artifact policy
+
+Do not commit large downloaded genomes, private data, credentials, or unreviewed model binaries. Store provenance metadata and checksums; use documented download scripts or official source links. Generated reports may contain sensitive path information, so inspect them before publishing.
 
 ## Limitations
 
-- **Synthetic data only:** Sequences are generated from predefined nucleotide
-  probabilities and are not sampled from real genomes.
-- **Composition-driven labels:** The labels encode the generator settings;
-  they are not biological annotations.
-- **Simplified sequence model:** The experiment does not model genomic
-  context, transcription-factor binding, regulatory motifs, or other
-  biological mechanisms.
-- **Limited evaluation:** A single stratified train/test split is reported.
-  Repeated splits, cross-validation, uncertainty estimates, and independent
-  external validation have not been performed.
-- **No biological generalization claim:** Perfect performance on this
-  controlled task cannot be extrapolated to promoter recognition or
-  classification of real genomic regions.
+- The current trained classifier is a controlled synthetic-data baseline, not a validated biological model.
+- The real-genome pipeline and adversarial robustness study are planned work until implemented, run, and independently checked.
+- Heuristic secret scanning and static analysis do not prove that software is secure.
+- Model feature importance is predictive association, not proof of biological mechanism.
 
-## Future work
+## Research direction
 
-Possible extensions include:
-
-- Compare k-mer counts with a GC-content-only baseline.
-- Evaluate multiple k values using a pre-defined validation strategy.
-- Repeat evaluation across several random seeds and report variability.
-- Test on public genomic datasets with reliable biological annotations.
-- Use split strategies that keep related genomic regions or chromosomes
-  separate between training and testing.
-- Compare model performance with biologically meaningful baselines and
-  sequence-analysis methods.
-
-## Author
-
-**Elisei Kalinskov**  
-GitHub: [@e-kalinskov](https://github.com/e-kalinskov)
-
----
-
-*An independent educational project exploring basic machine learning methods
-for computational DNA sequence analysis.*
+The long-term objective is to study not only whether machine-learning methods can distinguish sequence classes, but also whether their results are reproducible, biologically meaningful, robust to controlled perturbations, and supported by a secure software/data pipeline.
