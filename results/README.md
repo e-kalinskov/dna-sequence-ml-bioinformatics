@@ -39,3 +39,26 @@ python -m scripts.run_real_genome_experiment
 The report is written to `results/real_genome/ecoli_k12_model_comparison.json`. All models use an identical split within this run. Compare average precision against the intergenic prevalence in the test set. As the earlier test results informed this follow-up, it is exploratory, not a final unbiased test for model selection.
 
 Only actual, reviewed run outputs belong in `published/`. Generated outputs remain local or are available as workflow artifacts.
+
+### Published comparison
+
+The [workflow run](https://github.com/e-kalinskov/dna-sequence-ml-bioinformatics/actions/runs/50624835451) produced the archived [protocol v2 JSON](published/ecoli_k12_model_comparison.json) on 20 December 2026. The downloaded artifact was verified against its SHA-256 digest; the file is retained unmodified.
+
+There were 11,509 retained windows (11,242 CDS, 267 intergenic). The test partition contained 2,381 CDS and 56 intergenic examples. Training and test groups were disjoint, and the compressed reference hashes matched protocol v1.
+
+| Model | Accuracy | Balanced accuracy | Macro F1 | Intergenic F1 | Intergenic AP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Majority | 0.9770 | 0.5000 | 0.4942 | 0.0000 | 0.0230 |
+| GC logistic | 0.9056 | 0.8994 | 0.6262 | 0.3030 | 0.3831 |
+| 3-mer logistic | 0.9417 | 0.9353 | 0.6960 | 0.4228 | 0.6453 |
+| 3-mer Random Forest | 0.9824 | 0.7992 | 0.8018 | 0.6126 | 0.6318 |
+
+The minority-class prevalence was 56 / 2,437 (2.30%), equivalent to the majority model's average precision with constant minority scores. The GC-only logistic model provides a useful composition benchmark. Canonical 3-mer logistic regression had the strongest average precision and balanced accuracy on this split, while Random Forest had the strongest minority F1 and macro F1 at its default decision rule.
+
+The seven additional intergenic windows and potentially different package versions make direct v1/v2 performance differences unsuitable as a controlled estimate of improvement. The stronger comparison is among models evaluated on the *same* protocol v2 partition.
+
+Recreate the published figure from the archived JSON:
+
+```bash
+python -m scripts.plot_comparison
+```
