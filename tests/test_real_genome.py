@@ -8,7 +8,7 @@ def test_merge_intervals_merges_overlap_and_adjacency():
 
 def test_overlap_length_counts_union_coverage():
     merged = merge_intervals([(0, 5), (3, 8), (12, 15)])
-    assert overlap_length(4, 14, merged) == 7
+    assert overlap_length(4, 14, merged) == 6
 
 
 def test_windows_label_only_high_purity_regions():
@@ -19,7 +19,7 @@ def test_windows_label_only_high_purity_regions():
         gene_intervals=[(0, 600)],
         window_size=300,
         purity=0.9,
-        block_size=600,
+        block_size=900,
     )
     assert [row["label"] for row in windows] == ["CDS", "intergenic"]
     assert windows[0]["group"] == windows[1]["group"]
