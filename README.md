@@ -80,6 +80,20 @@ The [GitHub Actions run](https://github.com/e-kalinskov/dna-sequence-ml-bioinfor
 
 The forest's overall prediction flip rate was only 1.26% at 10% noise, versus 24.64% for intergenic windows. This highlights why aggregate stability can hide minority-class vulnerability. All five models had zero reverse-complement prediction flips and zero maximum intergenic-score difference on the tested windows. See the [archived measured JSON](results/published/ecoli_k12_noise_robustness.json) and [detailed results](results/README.md#measured-robustness-results).
 
+## Repeated grouped validation and frozen model transfer
+
+The validation follow-up evaluates the same four fixed baselines on five predetermined MG1655 genomic-block holdouts (seeds 42–46), reporting mean, population SD and range. Seed 42 preserves protocol v2. These are overlapping holdouts, not independent samples or formal confidence intervals.
+
+Models are then fitted once to all eligible MG1655 source windows and applied without fitting or threshold tuning to two held-out NCBI RefSeq chromosomes: another K-12 reference (*E. coli* W3110, `GCF_000010245.2`, `NC_007779.1`) and a different model bacterial species (*Bacillus subtilis* 168, `GCF_000009045.1`, `NC_000964.3`). We report all target windows and a conservative sensitivity subset excluding any exact 300-base match anywhere on either strand of the circular MG1655 reference. Near matches and homologs can remain; separate assemblies do not imply statistically independent sequences.
+
+```bash
+python -m pip install -r requirements-robustness.txt
+python -m scripts.run_validation_experiment
+python -m scripts.plot_validation
+```
+
+The report records source and input hashes, class composition, test-block membership, per-split metrics, exact-match counts and external metrics. See the [validation protocol](results/README.md#repeated-grouped-and-cross-reference-validation) and [input provenance](data/real_genome/README.md#additional-reference-assemblies).
+
 ## Data and evaluation
 
 - The matched genomic FASTA and GFF3 are downloaded from NCBI RefSeq; checksums must match the archived inputs.

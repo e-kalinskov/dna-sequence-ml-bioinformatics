@@ -105,3 +105,11 @@ To regenerate the figure from the exact published data:
 ```bash
 python -m scripts.plot_robustness --input results/published/ecoli_k12_noise_robustness.json --output results/real_genome/noise_robustness.png
 ```
+
+## Repeated grouped and cross-reference validation
+
+Five fixed seeds (42–46) define 80/20 genomic-block holdouts of the MG1655 reference; each split preserves disjoint group membership and requires both classes. All four protocol-v2 baselines are trained separately inside each split with the same fixed hyperparameters. The report retains train/test group IDs, class counts, exact strand-canonical training-window overlap counts, every metric and split-level mean/SD/range. Overlap between different holdouts is allowed. The reported population SD describes split sensitivity, not a confidence interval. Seed 42 reproduces the earlier split.
+
+For frozen transfer, the four baselines are fitted once using all eligible MG1655 source windows. Both target references are scored with unchanged fitted models and default decision rules, without target tuning or fitting. Exact full-length forward or reverse-complement matches anywhere in the circular source chromosome are counted. The nonmatching target subset provides a conservative sensitivity analysis; it does not eliminate homologs or approximate duplicates. Target prevalence and per-class mean GC are documented to contextualize differing precision and AP. No clinical or population-wide generalization claim is made.
+
+Generated results: `results/real_genome/cross_reference_validation.json` and `results/real_genome/cross_reference_validation.png`. The pinned numerical/ML versions match the prior model comparison and robustness analyses.

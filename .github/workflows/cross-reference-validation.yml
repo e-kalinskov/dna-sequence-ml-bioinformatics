@@ -1,0 +1,51 @@
+name: Cross-reference validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/validation.py'
+      - 'src/evaluation.py'
+      - 'src/features.py'
+      - 'src/real_genome.py'
+      - 'scripts/run_validation_experiment.py'
+      - 'scripts/plot_validation.py'
+      - 'scripts/run_real_genome_experiment.py'
+      - 'tests/test_validation.py'
+      - 'requirements*.txt'
+      - '.github/workflows/cross-reference-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-reference-validation
+  cancel-in-progress: false
+
+jobs:
+  cross-reference-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-robustness.txt
+      - name: Install pinned comparison dependencies
+        run: python -m pip install -r requirements-robustness.txt
+      - name: Run grouped and frozen-reference validation
+        run: python -m scripts.run_validation_experiment
+      - name: Plot validation metrics
+        run: python -m scripts.plot_validation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cross-reference-validation
+          path: |
+            results/real_genome/cross_reference_validation.json
+            results/real_genome/cross_reference_validation.png
+          if-no-files-found: error
+          retention-days: 30
