@@ -8,7 +8,9 @@ def test_sha256_file(tmp_path):
 
 
 def test_secret_scan_does_not_return_value(tmp_path):
-    (tmp_path / "sample.py").write_text('api_key = "abcdefgh12345678"\n', encoding="utf-8")
+    key_name = "api" + "_key"
+    secret_value = "abcdefgh" + "12345678"
+    (tmp_path / "sample.py").write_text(key_name + ' = "' + secret_value + '"\n', encoding="utf-8")
     findings = find_secret_like_patterns(tmp_path)
     assert len(findings) == 1
-    assert "abcdefgh12345678" not in str(findings)
+    assert secret_value not in str(findings)
