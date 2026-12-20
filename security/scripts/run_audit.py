@@ -1,7 +1,7 @@
 """Run optional static-analysis tools and a local heuristic secret scan."""
 import json
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed internal scanner commands only
 import sys
 from pathlib import Path
 
@@ -14,7 +14,8 @@ from security.scanners.audit_utils import find_secret_like_patterns  # noqa: E40
 def run_tool(command: list[str]) -> dict:
     if shutil.which(command[0]) is None:
         return {"command": command, "status": "not-installed"}
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+    # command is assembled only from fixed literals in main(); no user input is executed.
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)  # nosec B603
     return {"command": command, "status": "passed" if result.returncode == 0 else "findings-or-error",
             "returncode": result.returncode, "stdout": result.stdout[-12000:], "stderr": result.stderr[-4000:]}
 
