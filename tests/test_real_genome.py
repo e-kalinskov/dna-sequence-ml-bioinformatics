@@ -1,6 +1,11 @@
 import pytest
 
-from src.real_genome import (\n    build_labeled_windows,\n    canonical_kmer_tokens,\n    merge_intervals,\n    overlap_length,\n)
+from src.real_genome import (
+    build_labeled_windows,
+    canonical_kmer_tokens,
+    merge_intervals,
+    overlap_length,
+)
 
 
 def test_merge_intervals_merges_overlap_and_adjacency():
