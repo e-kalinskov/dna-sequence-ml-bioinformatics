@@ -44,11 +44,11 @@ The reusable feature functions remain in `src/features.py`, with tests in `tests
 └── .github/workflows/           # automated security checks
 ```
 
-## Real biological data: next experiment
+## Real biological data experiment
 
-The planned first real-data study uses the *Escherichia coli* K-12 MG1655 reference genome from NCBI RefSeq (assembly accession `GCF_000005845.2`). The study will use the matching genomic FASTA and GFF3 annotation.
+The first real-data study uses the *Escherichia coli* K-12 MG1655 reference genome from NCBI RefSeq (assembly accession `GCF_000005845.2`). The study will use the matching genomic FASTA and GFF3 annotation.
 
-Planned protocol:
+Implemented protocol:
 
 1. Download the reference FASTA and GFF3 annotation from the same assembly release and record source URLs, retrieval date, accession/version, and SHA-256 checksums.
 2. Parse CDS features and gene boundaries from GFF3; define intergenic regions as sequence outside the union of annotated gene intervals (not merely outside CDS).
@@ -58,7 +58,7 @@ Planned protocol:
 6. Compare the original Random Forest baseline with simple baselines; report class balance, confusion matrix, precision, recall, F1, ROC-AUC where defined, and uncertainty across repeated/grouped evaluation.
 7. Treat validation on another *E. coli* strain or assembly as a separate external-generalization experiment.
 
-**This real-genome experiment is a planned extension, not a completed result.** No biological performance numbers are claimed yet. Synthetic and real-data results must be reported separately.
+The implementation is available in `src/real_genome.py` and `scripts/run_real_genome_experiment.py`. It downloads the reference files, records SHA-256 checksums, constructs non-overlapping high-purity windows, and evaluates a k-mer Random Forest using genomic-block holdout. **The experiment has not yet been run against the downloaded reference in this repository; no real-data performance numbers are claimed.** Synthetic and real-data results must be reported separately.
 
 ## AI and software security
 
@@ -99,7 +99,7 @@ Do not commit large downloaded genomes, private data, credentials, or unreviewed
 ## Limitations
 
 - The current trained classifier is a controlled synthetic-data baseline, not a validated biological model.
-- The real-genome pipeline and adversarial robustness study are planned work until implemented, run, and independently checked.
+- The real-genome pipeline is implemented but awaits its first full data run and independent-strain validation. The adversarial robustness study remains planned.
 - Heuristic secret scanning and static analysis do not prove that software is secure.
 - Model feature importance is predictive association, not proof of biological mechanism.
 
