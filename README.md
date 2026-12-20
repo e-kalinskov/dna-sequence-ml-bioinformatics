@@ -72,6 +72,14 @@ python -m scripts.plot_robustness
 
 The report contains clean and noisy metrics, overall and class-specific prediction flip rates, false-positive/false-negative counts, trial-level seeds and confusion matrices, and mean/SD summaries. It records split membership, input and source hashes, and the environment. The workflow uploads the measured JSON and figure; see [robustness protocol](results/README.md#controlled-sequence-noise-robustness).
 
+### Measured robustness results
+
+The [GitHub Actions run](https://github.com/e-kalinskov/dna-sequence-ml-bioinformatics/actions/runs/50626021512) reproduced the protocol-v2 clean confusion matrices using the pinned numerical/ML versions. The holdout comprised 2,437 windows, only 56 intergenic. At 10% random substitutions, the mean balanced accuracy of 3-mer logistic regression fell from 93.53% to 89.60%; Random Forest fell from 79.92% to 71.96%. However, 3-mer logistic intergenic precision fell from 27.37% to 12.82%, and Random Forest retained higher precision (60.04%) at 10% noise. The training-only augmentation changed 10%-noise balanced accuracy from 89.60% to 89.63%, with no clear practical improvement on this holdout.
+
+![Measured sequence-noise robustness](results/published/noise_robustness.png)
+
+The forest's overall prediction flip rate was only 1.26% at 10% noise, versus 24.64% for intergenic windows. This highlights why aggregate stability can hide minority-class vulnerability. All five models had zero reverse-complement prediction flips and zero maximum intergenic-score difference on the tested windows. See the [archived measured JSON](results/published/ecoli_k12_noise_robustness.json) and [detailed results](results/README.md#measured-robustness-results).
+
 ## Data and evaluation
 
 - The matched genomic FASTA and GFF3 are downloaded from NCBI RefSeq; checksums must match the archived inputs.

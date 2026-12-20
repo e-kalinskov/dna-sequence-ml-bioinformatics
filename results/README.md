@@ -75,3 +75,33 @@ This exploratory follow-up retains the protocol-v2 annotation and split. Four cl
 - Error bars are population standard deviations over five random realizations on the same holdout, **not** confidence intervals for generalization to other genomes or splits.
 
 Run the commands in the main README. Generated outputs are `results/real_genome/ecoli_k12_noise_robustness.json` and `results/real_genome/noise_robustness.png`. The pinned analysis dependencies match the model/numerical versions recorded in the protocol-v2 report. This protocol evaluates non-adaptive random noise, not adversarial optimization, and does not establish biological or cross-strain robustness.
+
+### Measured robustness results
+
+The [successful GitHub Actions run](https://github.com/e-kalinskov/dna-sequence-ml-bioinformatics/actions/runs/50626021512) produced the archived [JSON](published/ecoli_k12_noise_robustness.json) and [figure](published/noise_robustness.png). Its artifact ZIP SHA-256 was verified (`533036f3ed3f07259500750ed4d90c02a6a7cd597e1e85fd4c2243bd980e4de6`). Both files are retained unchanged. The run used Python 3.11.18, numpy 2.4.6, pandas 3.1.2 and scikit-learn 1.9.1. The input hashes, class counts, block membership, and all four baseline clean confusion matrices match the archived protocol-v2 comparison. A separate local run using the same numerical/ML versions and Python 3.12.16 produced identical model results and source hashes.
+
+Mean scores at 10% substitutions (30 of 300 bases), across five fixed noise realizations, alongside clean scores:
+
+| Model | Balanced accuracy clean → noisy | Intergenic recall clean → noisy | Intergenic precision clean → noisy | Intergenic AP clean → noisy | Flip rate (all / intergenic) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Majority | 0.5000 → 0.5000 | 0.0000 → 0.0000 | 0.0000 → 0.0000 | 0.0230 → 0.0230 | 0.0000 / 0.0000 |
+| GC logistic | 0.8994 → 0.8978 | 0.8929 → 0.8929 | 0.1825 → 0.1776 | 0.3831 → 0.3684 | 0.0294 / 0.0357 |
+| 3-mer logistic | 0.9353 → 0.8960 | 0.9286 → 0.9429 | 0.2737 → 0.1282 | 0.6453 → 0.5440 | 0.1133 / 0.0571 |
+| 3-mer Random Forest | 0.7992 → 0.7196 | 0.6071 → 0.4464 | 0.6182 → 0.6004 | 0.6318 → 0.5328 | 0.0126 / 0.2464 |
+| 3-mer logistic + augmentation | 0.9357 → 0.8963 | 0.9286 → 0.9393 | 0.2766 → 0.1309 | 0.6486 → 0.5451 | 0.1092 / 0.0607 |
+
+Interpretation:
+
+- GC-only logistic has relatively stable balanced accuracy but low intergenic precision even on clean data. Stability does not by itself establish useful classification.
+- 3-mer logistic retains high intergenic recall under random noise, but precision and average precision deteriorate. The increased recall is not a general improvement; false positives rise.
+- Random Forest's low overall flip rate hides the much higher flip rate among the 56 intergenic examples. Its minority recall and balanced accuracy fall, although its minority precision remains higher than the logistic models at 10% noise.
+- The fixed augmentation produces only a small numerical difference in balanced accuracy (0.8963 versus 0.8960) and AP (0.5451 versus 0.5440) at 10% noise; it does not demonstrate a clear defense benefit. No statistical equivalence or significance claim is made.
+- All models return identical class predictions and intergenic scores for the reverse complements of the clean test windows, consistent with strand-invariant features.
+
+The test uses one previously inspected holdout from one reference chromosome and non-adaptive artificial noise. It is not evidence of performance on actual variants, cross-strain generalization, or worst-case adversarial robustness. Repeated grouped evaluation and an independently defined reference assembly are the next validation steps.
+
+To regenerate the figure from the exact published data:
+
+```bash
+python -m scripts.plot_robustness --input results/published/ecoli_k12_noise_robustness.json --output results/real_genome/noise_robustness.png
+```
