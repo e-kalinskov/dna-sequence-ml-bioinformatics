@@ -2,6 +2,30 @@
 
 A computational biology project exploring sequence-composition classifiers, the limits of evaluation on a single reference genome, and defensive checks for a reproducible data and software pipeline.
 
+## Frozen v1.0 checkpoint (20 December 2026)
+
+**Start here:** [research report](docs/RESEARCH_REPORT.md) · [defense walkthrough](docs/DEFENSE_OVERVIEW.md) · [release notes](RELEASE_NOTES.md) · [measured artifacts](results/published/) · [data provenance](data/real_genome/README.md).
+
+The implementation and measured evidence are frozen; new models or experiments belong to a separate future study. The original synthetic notebook and archived first run are preserved.
+
+Quick reproducibility (Python 3.11, from repository root):
+
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-robustness.txt -r security/requirements-security.txt
+python -m pytest tests security/tests -q
+(cd results/published && sha256sum -c SHA256SUMS)
+python -m scripts.run_real_genome_experiment
+python -m scripts.plot_comparison
+python -m scripts.run_robustness_experiment
+python -m scripts.plot_robustness
+python -m scripts.run_validation_experiment
+python -m scripts.plot_validation
+```
+
+The full experiments require network access to NCBI on first run; matching compressed inputs can be cached. Local runs generate new reports in `results/real_genome/` without replacing the archive. Result checksums verify the archived bytes, not independent biological validity. For the original synthetic demonstration open `dna_analysis.ipynb` in Jupyter or Colab.
+
 ## Research question
 
 Can short DNA sequence windows be distinguished by their nucleotide composition? How much does evaluation change when biological annotations, class imbalance and genomic proximity are taken into account?
