@@ -1,6 +1,6 @@
 import pytest
 
-from src.real_genome import build_labeled_windows, merge_intervals, overlap_length
+from src.real_genome import (\n    build_labeled_windows,\n    canonical_kmer_tokens,\n    merge_intervals,\n    overlap_length,\n)
 
 
 def test_merge_intervals_merges_overlap_and_adjacency():
@@ -29,3 +29,22 @@ def test_windows_label_only_high_purity_regions():
 def test_windows_reject_ambiguous_sequence():
     with pytest.raises(ValueError):
         build_labeled_windows("X" * 300, [], [], window_size=300)
+
+
+def test_canonical_kmers_are_reverse_complement_invariant():
+    sequence = "AACGTT"
+    complement = str.maketrans("ACGT", "TGCA")
+    reverse_complement = sequence.translate(complement)[::-1]
+    assert canonical_kmer_tokens(sequence, k=3) == canonical_kmer_tokens(reverse_complement, k=3)
+
+
+def test_windows_do_not_cross_genomic_block_boundaries():
+    sequence = "A" * 600
+    windows = build_labeled_windows(
+        sequence,
+        cds_intervals=[(0, 600)],
+        gene_intervals=[(0, 600)],
+        window_size=300,
+        block_size=450,
+    )
+    assert all(row["end"] <= ((row["group"] + 1) * 450) for row in windows)
