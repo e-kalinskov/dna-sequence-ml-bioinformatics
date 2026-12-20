@@ -28,7 +28,7 @@ jobs:
       - name: Bandit
         run: bandit -q -r src security/scanners security/scripts
       - name: Ruff
-        run: ruff check src security
+        run: ruff check src scripts tests security
       - name: Dependency audit
         run: pip-audit -r requirements.txt
       - name: Heuristic secret scan
