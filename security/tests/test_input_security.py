@@ -1,5 +1,9 @@
 import pytest
-from security.scanners.input_security import safe_child_path, validate_fasta, validate_gff3_line
+from security.scanners.input_security import (
+    safe_child_path,
+    validate_fasta,
+    validate_gff3_line,
+)
 
 
 def test_safe_child_path_accepts_child(tmp_path):
