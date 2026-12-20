@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "security" / "reports" / "security_audit.json"
 sys.path.insert(0, str(ROOT))
-from security.scanners.audit_utils import find_secret_like_patterns  # noqa: E402
+from security.scanners.audit_utils import find_secret_like_patterns
 
 
 def run_tool(command: list[str]) -> dict:
