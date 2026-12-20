@@ -32,7 +32,7 @@ The reusable feature functions remain in `src/features.py`, with tests in `tests
 │   └── real_genome/              # public reference data; see provenance guide
 ├── notebooks/
 │   ├── README.md
-│   └── 02_real_genome_experiment.ipynb (planned)
+│   └── 02_real_genome_experiment.ipynb
 ├── models/README.md             # model artifact policy
 ├── security/
 │   ├── scanners/                # defensive input and repository checks
