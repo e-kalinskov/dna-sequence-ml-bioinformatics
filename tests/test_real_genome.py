@@ -1,6 +1,6 @@
 import pytest
 
-from src.real_genome import build_labeled_windows, merge_intervals, overlap_length  # noqa: I001
+from src.real_genome import build_labeled_windows, merge_intervals, overlap_length
 
 
 def test_merge_intervals_merges_overlap_and_adjacency():
