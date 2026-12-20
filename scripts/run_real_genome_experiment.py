@@ -10,13 +10,13 @@ import gzip
 import hashlib
 import json
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, roc_auc_score
+from sklearn.metrics import (\n    accuracy_score,\n    classification_report,\n    confusion_matrix,\n    roc_auc_score,\n)
 from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 
@@ -137,14 +137,14 @@ def main():
     metrics = {
         "assembly": ASSEMBLY,
         "replicon": CHROMOSOME,
-        "retrieved_utc": datetime.now(timezone.utc).isoformat(),
+        "retrieved_utc": datetime.now(UTC).isoformat(),
         "window_size": WINDOW,
         "genomic_block_size": BLOCK,
         "purity_threshold": 0.90,
-        "n_windows": int(len(frame)),
+        "n_windows": len(frame),
         "class_counts": {str(k): int(v) for k, v in counts.items()},
-        "train_windows": int(len(train_idx)),
-        "test_windows": int(len(test_idx)),
+        "train_windows": len(train_idx),
+        "test_windows": len(test_idx),
         "train_groups": int(frame["group"].iloc[train_idx].nunique()),
         "test_groups": int(frame["group"].iloc[test_idx].nunique()),
         "accuracy": float(accuracy_score(y_test, pred)),
