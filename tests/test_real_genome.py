@@ -37,10 +37,12 @@ def test_windows_reject_ambiguous_sequence():
 
 
 def test_canonical_kmers_are_reverse_complement_invariant():
-    sequence = "AACGTT"
+    sequence = "ACGAACT"
     complement = str.maketrans("ACGT", "TGCA")
     reverse_complement = sequence.translate(complement)[::-1]
-    assert canonical_kmer_tokens(sequence, k=3) == canonical_kmer_tokens(reverse_complement, k=3)
+    assert sorted(canonical_kmer_tokens(sequence, k=3)) == sorted(
+        canonical_kmer_tokens(reverse_complement, k=3)
+    )
 
 
 def test_windows_do_not_cross_genomic_block_boundaries():
@@ -53,3 +55,10 @@ def test_windows_do_not_cross_genomic_block_boundaries():
         block_size=450,
     )
     assert all(row["end"] <= ((row["group"] + 1) * 450) for row in windows)
+
+def test_intergenic_purity_includes_exact_boundary():
+    rows = build_labeled_windows(
+        "A" * 300, [], [(0, 30)], window_size=300, purity=0.9
+    )
+    assert [row["label"] for row in rows] == ["intergenic"]
+    assert build_labeled_windows("A" * 300, [], [(0, 31)], purity=0.9) == []

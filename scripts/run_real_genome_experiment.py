@@ -1,7 +1,7 @@
-"""Download NCBI RefSeq E. coli K-12 MG1655 and run a grouped baseline.
+"""Download NCBI RefSeq E. coli K-12 MG1655 and compare models on a grouped holdout.
 
 This script downloads a public reference assembly, records SHA-256 provenance,
-creates high-purity CDS/intergenic windows, and evaluates a k-mer Random Forest
+creates high-purity CDS/intergenic windows, and evaluates four fixed baselines
 with genomic-block groups kept separate between train and test.
 """
 from __future__ import annotations
@@ -9,23 +9,19 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import platform
+import subprocess
 import urllib.request
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.metrics import (
-    accuracy_score,
-    classification_report,
-    confusion_matrix,
-    roc_auc_score,
-)
+import sklearn
 from sklearn.model_selection import GroupShuffleSplit
-from sklearn.pipeline import Pipeline
 
-from src.real_genome import build_labeled_windows, canonical_kmer_tokens
+from src.evaluation import LABELS, SEED, evaluate_models
+from src.real_genome import build_labeled_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "real_genome"
@@ -39,6 +35,12 @@ ASSEMBLY = "GCF_000005845.2"
 CHROMOSOME = "NC_000913.3"
 WINDOW = 300
 BLOCK = 100_000
+PURITY = 0.90
+# Hashes of the compressed inputs from the archived first Colab run.
+REFERENCE_HASHES = {
+    "fasta": "a96d3cfa58c88d477013c768f90a11d2386d42a70d566abfb6d9013dcbd24255",
+    "gff": "afdf03dc1d06e423d874ee29d9e0df14f5d32baf893f4da9f93aa721eb5f495e",
+}
 
 
 def download(url: str, destination: Path) -> None:
@@ -46,9 +48,14 @@ def download(url: str, destination: Path) -> None:
     if destination.exists() and destination.stat().st_size:
         return
     request = urllib.request.Request(url, headers={"User-Agent": "dna-sequence-ml-bioinformatics/1.0"})
-    with urllib.request.urlopen(request, timeout=60) as response, destination.open("wb") as target:
-        while chunk := response.read(1024 * 1024):
-            target.write(chunk)
+    partial = destination.with_suffix(destination.suffix + ".part")
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response, partial.open("wb") as target:
+            while chunk := response.read(1024 * 1024):
+                target.write(chunk)
+        partial.replace(destination)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def sha256(path: Path) -> str:
@@ -57,6 +64,22 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def source_revision():
+    """Record the checkout revision when Git metadata is available."""
+    try:
+        revision = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+            text=True, check=True,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "tracked_files_modified": None}
+    return {"commit": revision, "tracked_files_modified": bool(status)}
 
 
 def read_chromosome_fasta(path: Path, accession: str) -> str:
@@ -102,7 +125,7 @@ def read_gff_intervals(path: Path, accession: str):
 
 
 def select_group_split(y, groups):
-    splitter = GroupShuffleSplit(n_splits=100, test_size=0.20, random_state=42)
+    splitter = GroupShuffleSplit(n_splits=100, test_size=0.20, random_state=SEED)
     for train_idx, test_idx in splitter.split(range(len(y)), y, groups):
         if len(set(y.iloc[train_idx])) == 2 and len(set(y.iloc[test_idx])) == 2:
             return train_idx, test_idx
@@ -113,63 +136,71 @@ def main():
     DATA.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     local = {key: DATA / url.rsplit("/", 1)[1] for key, url in FILES.items()}
+    provenance = {}
     for key, url in FILES.items():
-        print(f"Downloading {key}: {url}")
+        print(f"Preparing {key}: {url}")
         download(url, local[key])
+        digest = sha256(local[key])
+        if digest != REFERENCE_HASHES[key]:
+            raise RuntimeError(f"Reference checksum mismatch for {key}; inspect the input.")
+        provenance[key] = {"url": url, "sha256": digest}
 
     genome = read_chromosome_fasta(local["fasta"], CHROMOSOME)
     cds, genes = read_gff_intervals(local["gff"], CHROMOSOME)
-    windows = build_labeled_windows(genome, cds, genes, window_size=WINDOW, block_size=BLOCK)
-    frame = pd.DataFrame(windows)
+    rows = build_labeled_windows(
+        genome, cds, genes, window_size=WINDOW, purity=PURITY, block_size=BLOCK
+    )
+    frame = pd.DataFrame(rows)
     if frame.empty or frame["label"].nunique() != 2:
-        raise RuntimeError("Window construction did not yield both CDS and intergenic classes")
-    counts = frame["label"].value_counts().to_dict()
-    print(f"Genome length: {len(genome):,}; windows: {len(frame):,}; classes: {counts}")
-
+        raise RuntimeError("Window construction did not yield both classes")
     train_idx, test_idx = select_group_split(frame["label"], frame["group"])
-    model = Pipeline([
-        ("kmer", CountVectorizer(tokenizer=canonical_kmer_tokens, token_pattern=None, lowercase=False)),
-        ("classifier", RandomForestClassifier(
-            n_estimators=300, class_weight="balanced", random_state=42, n_jobs=-1
-        )),
-    ])
-    model.fit(frame["sequence"].iloc[train_idx], frame["label"].iloc[train_idx])
-    pred = model.predict(frame["sequence"].iloc[test_idx])
-    probabilities = model.predict_proba(frame["sequence"].iloc[test_idx])
-    classes = list(model.named_steps["classifier"].classes_)
-    positive_index = classes.index("CDS")
-    y_test = frame["label"].iloc[test_idx]
+    train = frame.iloc[train_idx]
+    test = frame.iloc[test_idx]
     metrics = {
+        "protocol_version": 2,
         "assembly": ASSEMBLY,
         "replicon": CHROMOSOME,
-        "retrieved_utc": datetime.now(UTC).isoformat(),
+        "evaluated_utc": datetime.now(timezone.utc).isoformat(),
         "window_size": WINDOW,
         "genomic_block_size": BLOCK,
-        "purity_threshold": 0.90,
+        "purity_threshold": PURITY,
         "n_windows": len(frame),
-        "class_counts": {str(k): int(v) for k, v in counts.items()},
+        "class_counts": frame["label"].value_counts().to_dict(),
         "train_windows": len(train_idx),
         "test_windows": len(test_idx),
-        "train_groups": int(frame["group"].iloc[train_idx].nunique()),
-        "test_groups": int(frame["group"].iloc[test_idx].nunique()),
-        "accuracy": float(accuracy_score(y_test, pred)),
-        "classification_report": classification_report(y_test, pred, output_dict=True, zero_division=0),
-        "confusion_matrix_labels": classes,
-        "confusion_matrix": confusion_matrix(y_test, pred, labels=classes).tolist(),
-        "roc_auc_cds": float(roc_auc_score((y_test == "CDS").astype(int), probabilities[:, positive_index])),
-        "provenance": {key: {"url": FILES[key], "sha256": sha256(path)} for key, path in local.items()},
+        "train_class_counts": train["label"].value_counts().to_dict(),
+        "test_class_counts": test["label"].value_counts().to_dict(),
+        "train_groups": sorted(int(group) for group in train["group"].unique()),
+        "test_groups": sorted(int(group) for group in test["group"].unique()),
+        "split_random_state": SEED,
+        "confusion_matrix_labels": LABELS,
+        "provenance": provenance,
+        "source_revision": source_revision(),
+        "environment": {
+            "python": platform.python_version(),
+            "numpy": np.__version__,
+            "pandas": pd.__version__,
+            "scikit_learn": sklearn.__version__,
+        },
+        "models": evaluate_models(frame, train_idx, test_idx),
         "notes": [
-            "Single reference chromosome; this is not external-strain validation.",
-            "Only high-purity fixed windows are retained; mixed/ambiguous windows are discarded.",
-            "Genomic blocks are kept separate between train and test to reduce local sequence leakage.",
-            "CDS is defined by annotated CDS coverage; intergenic is outside the union of gene/pseudogene intervals.",
-            "Performance is descriptive and requires independent validation on another strain/assembly."
+            "Protocol v2 includes windows exactly at the 90% intergenic purity cutoff.",
+            "All four models use the same fixed genomic-block holdout.",
+            "Intergenic is the positive class for average precision and ROC-AUC.",
+            "Default prediction thresholds; no test-set threshold tuning or model selection.",
+            "One reference chromosome; no independent-strain validation.",
+            "Data checksums match the archived run, not an independently authenticated manifest.",
         ],
     }
-    output = OUT / "ecoli_k12_grouped_baseline.json"
-    output.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    output = OUT / "ecoli_k12_model_comparison.json"
+    output.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"Saved metrics and data provenance to {output.relative_to(ROOT)}")
-    print(f"Accuracy: {metrics['accuracy']:.3f}; ROC-AUC (CDS): {metrics['roc_auc_cds']:.3f}")
+    for name, values in metrics["models"].items():
+        print(
+            f"{name}: accuracy={values['accuracy']:.3f}; "
+            f"balanced accuracy={values['balanced_accuracy']:.3f}; "
+            f"intergenic AP={values['intergenic_average_precision']:.3f}"
+        )
 
 
 if __name__ == "__main__":

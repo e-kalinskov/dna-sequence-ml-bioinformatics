@@ -1,108 +1,99 @@
-# DNA Sequence ML & Security
+# DNA Sequence Classification and Pipeline Security
 
-An evolving computational-biology project combining DNA sequence machine learning, experiments on public genomic data, and defensive security testing of the data/model/software pipeline.
+A computational biology project exploring sequence-composition classifiers, the limits of evaluation on a single reference genome, and defensive checks for a reproducible data and software pipeline.
 
-## Project scope
+## Research question
 
-This repository is being developed as one integrated project with three connected tracks:
+Can short DNA sequence windows be distinguished by their nucleotide composition? How much does evaluation change when biological annotations, class imbalance and genomic proximity are taken into account?
 
-1. **Bioinformatics & ML** — the original synthetic DNA classification baseline (GC-rich vs AT-rich) and subsequent analysis of real, annotated genomic sequences.
-2. **AI security & robustness** — controlled adversarial testing, input validation, data/model integrity checks, and evaluation of how perturbations affect model behavior.
-3. **Software & supply-chain security** — dependency and source scanning, automated tests, and GitHub Actions.
+The project has two experiments:
 
-## Existing baseline (preserved)
+- **Synthetic sequences:** GC-rich versus AT-rich sequences generated from known nucleotide probabilities. This is a controlled demonstration, not a biological prediction task.
+- **Real reference genome:** annotated coding-sequence (CDS) versus high-purity intergenic windows from the *Escherichia coli* K-12 MG1655 reference genome. The evaluation uses separate genomic blocks rather than a random window split.
 
-The original experiment remains available in `dna_analysis.ipynb`. It generates 400 synthetic sequences (200 per class; length 150), extracts overlapping 3-mer count features, and evaluates a Random Forest classifier using a stratified holdout split.
+## First real-genome result
 
-The baseline's labels encode the synthetic generation probabilities. They are **not biological annotations** and its reported performance must not be interpreted as promoter prediction or biological generalization. See the notebook and the detailed methodology in this README's history for the original experiment.
+The initial experiment was executed in Google Colab on 20 December 2026 using NCBI RefSeq assembly `GCF_000005845.2`, chromosome `NC_000913.3`. It retained 11,502 non-overlapping 300-base windows (11,242 CDS and 260 intergenic). Training and test sets contained 37 and 10 genomic blocks, respectively.
 
-The reusable feature functions remain in `src/features.py`, with tests in `tests/test_features.py`.
+| Metric | Always predict CDS | Random Forest (3-mers) |
+| --- | ---: | ---: |
+| Accuracy | 97.74% | 98.15% |
+| Balanced accuracy | 50.00% | 64.42% |
+| Intergenic recall | 0.00% | 29.09% |
+| Intergenic F1 | 0.000 | 0.416 |
 
-## Unified repository layout
+The majority-class benchmark is calculated from the archived test-set class counts; the Random Forest values are from the actual run. The model found 16 of 55 intergenic windows, despite high overall accuracy. The result illustrates why accuracy is misleading for this imbalanced task. ROC-AUC for CDS was 0.9795, but a high ranking metric does not ensure high minority-class recall at the default decision threshold.
 
-```text
-.
-├── dna_analysis.ipynb          # preserved original synthetic baseline
-├── src/
-│   ├── features.py              # original DNA feature functions
-│   └── modeling.py              # reusable baseline model factory
-├── tests/                       # unit tests
-├── data/
-│   ├── synthetic/               # generated data; large files are not committed
-│   └── real_genome/              # public reference data; see provenance guide
-├── notebooks/
-│   ├── README.md
-│   └── 02_real_genome_experiment.ipynb
-├── models/README.md             # model artifact policy
-├── security/
-│   ├── scanners/                # defensive input and repository checks
-│   ├── scripts/                 # audit entry points
-│   ├── tests/
-│   ├── docs/                    # threat model and scope
-│   ├── config/
-│   └── reports/                 # generated reports; do not commit secrets
-└── .github/workflows/           # automated security checks
-```
+See the [initial experiment report](results/README.md) and [original JSON output](results/published/ecoli_k12_grouped_baseline.json).
 
-## Real biological data experiment
+## Follow-up comparison (protocol v2)
 
-The first real-data study uses the *Escherichia coli* K-12 MG1655 reference genome from NCBI RefSeq (assembly accession `GCF_000005845.2`). The study will use the matching genomic FASTA and GFF3 annotation.
+Four fixed models are evaluated on the same within-chromosome block split:
 
-Implemented protocol:
+| Model | Input |
+| --- | --- |
+| Most frequent class | None (constant prediction) |
+| Balanced logistic regression | GC fraction |
+| Balanced logistic regression | Canonical 3-mer counts |
+| Balanced Random Forest (300 trees) | Canonical 3-mer counts |
 
-1. Download the reference FASTA and GFF3 annotation from the same assembly release and record source URLs, retrieval date, accession/version, and SHA-256 checksums.
-2. Parse CDS features and gene boundaries from GFF3; define intergenic regions as sequence outside the union of annotated gene intervals (not merely outside CDS).
-3. Resolve overlapping annotations and define a non-overlapping window policy before sampling.
-4. Extract fixed-length sequence windows and k-mer/GC features. Record strand handling and boundary policy.
-5. Split by genomic blocks so overlapping or neighboring windows cannot leak across train/test partitions. Verify that every split/fold contains both classes.
-6. Compare the original Random Forest baseline with simple baselines; report class balance, confusion matrix, precision, recall, F1, ROC-AUC where defined, and uncertainty across repeated/grouped evaluation.
-7. Treat validation on another *E. coli* strain or assembly as a separate external-generalization experiment.
+The follow-up reports balanced accuracy, macro F1, intergenic precision, recall and F1, average precision, ROC-AUC and confusion matrices. The vectorizers and scalers are fitted only on training windows. Default decision thresholds are used; the comparison is exploratory because the initial holdout result has already been inspected.
 
-The implementation is available in `src/real_genome.py` and `scripts/run_real_genome_experiment.py`. It downloads the reference files, records SHA-256 checksums, constructs non-overlapping high-purity windows, and evaluates a k-mer Random Forest using genomic-block holdout. **The experiment has not yet been run against the downloaded reference in this repository; no real-data performance numbers are claimed.** Synthetic and real-data results must be reported separately.
+Protocol v2 also corrects the inclusive 90% intergenic purity cutoff. Results may differ from the archived run because a small number of additional windows may qualify. The archived result is not overwritten. New comparison metrics must be generated by executing the experiment; they are not yet reported here.
 
-## AI and software security
+## Data and evaluation
 
-The `security/` module provides defensive checks for:
-- path traversal and unsafe file path handling;
-- basic FASTA/GFF3 input validation;
-- accidental secret-like strings in tracked text files (heuristic only);
-- Python code and dependency scanning;
-- unit tests and automated GitHub Actions.
+- The matched genomic FASTA and GFF3 are downloaded from NCBI RefSeq; checksums must match the archived inputs.
+- A window is labelled CDS if at least 90% overlaps annotated CDS. It is labelled intergenic if at least 90% lies outside the union of annotated gene and pseudogene intervals. Other or ambiguous windows are excluded.
+- Windows are non-overlapping, 300 bp long and contained within 100 kb genomic blocks. Whole blocks are assigned to either training or test. This reduces local leakage but does not guarantee independent sequences across blocks.
+- Reverse-complement canonicalization maps each 3-mer and its reverse complement to the same feature. The representation is independent of reference-strand orientation.
 
-The next model-security stage will add controlled mutation/perturbation experiments, data integrity checks, and model artifact provenance. These tests are for this repository and controlled datasets only.
+More detail: [data provenance and windowing](data/real_genome/README.md).
 
-## Setup
+## Reproduce the experiments
 
-Python 3.10+ is recommended.
+Use Python 3.11 for an environment consistent with the automated checks.
 
 ```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python -m unittest discover -s tests -v
+# Activate the virtual environment before installing dependencies.
+python -m pip install -r requirements.txt
+python -m scripts.run_real_genome_experiment
 ```
 
-Security tools are optional locally:
+The analysis downloads the reference inputs and generates `results/real_genome/ecoli_k12_model_comparison.json`. The report records checksums, split membership, checkout revision, package versions and model performance. Downloaded genomes and temporary results are not tracked.
+
+- [Synthetic experiment notebook](dna_analysis.ipynb)
+- [Real-genome Colab notebook](notebooks/02_real_genome_experiment.ipynb)
+- [Open the real-genome notebook in Colab](https://colab.research.google.com/github/e-kalinskov/dna-sequence-ml-bioinformatics/blob/integration/unified-bioinformatics-security/notebooks/02_real_genome_experiment.ipynb)
+
+## Defensive security and reproducibility
+
+The security module contains basic FASTA/GFF3 validation, safe path handling, heuristic secret scanning, unit tests and static/dependency analysis. The experiment runner independently checks input bytes against the SHA-256 values recorded during the initial run and stops on a mismatch. These hashes are a local reproducibility reference, not a signed NCBI manifest.
 
 ```bash
-pip install -r security/requirements-security.txt
-python -m pytest security/tests -q
+python -m pip install -r security/requirements-security.txt
+python -m pytest tests security/tests -q
 python security/scripts/run_audit.py
 ```
 
-## Data and artifact policy
+The repository's GitHub Actions run software quality checks and create downloadable real-genome evaluation artifacts. See [security scope](security/README.md) and the [threat model](security/docs/threat_model.md).
 
-Do not commit large downloaded genomes, private data, credentials, or unreviewed model binaries. Store provenance metadata and checksums; use documented download scripts or official source links. Generated reports may contain sensitive path information, so inspect them before publishing.
+## Repository layout
 
-## Limitations
+```text
+dna_analysis.ipynb          # original synthetic experiment
+src/                        # features, windowing and comparison models
+scripts/                    # real-genome experiment runner
+notebooks/                  # Colab entry point
+data/real_genome/           # source and sampling documentation
+results/published/          # archived result from the actual first run
+security/                   # defensive checks and threat model
+tests/                      # offline unit tests
+.github/workflows/          # automated checks and experiment
+```
 
-- The current trained classifier is a controlled synthetic-data baseline, not a validated biological model.
-- The real-genome pipeline is implemented but awaits its first full data run and independent-strain validation. The adversarial robustness study remains planned.
-- Heuristic secret scanning and static analysis do not prove that software is secure.
-- Model feature importance is predictive association, not proof of biological mechanism.
+## Limitations and next steps
 
-## Research direction
+The real-data task concerns high-purity windows on a single reference chromosome. It is not gene finding, promoter detection, clinical prediction or a demonstration of generalization to other strains. The initial evaluation contains only 55 intergenic test windows. A single block split cannot establish uncertainty across genomic regions. Planned follow-up work includes repeated grouped evaluation and an independently defined test set on another reference assembly. Static analysis and input validation do not prove that the pipeline is secure.
 
-The long-term objective is to study not only whether machine-learning methods can distinguish sequence classes, but also whether their results are reproducible, biologically meaningful, robust to controlled perturbations, and supported by a secure software/data pipeline.

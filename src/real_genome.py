@@ -68,10 +68,10 @@ def build_labeled_windows(
             if "N" in fragment:
                 continue
             cds_fraction = overlap_length(start, end, cds) / window_size
-            gene_fraction = overlap_length(start, end, genes) / window_size
+            outside_gene_fraction = (window_size - overlap_length(start, end, genes)) / window_size
             if cds_fraction >= purity:
                 label = "CDS"
-            elif gene_fraction <= (1.0 - purity):
+            elif outside_gene_fraction >= purity:
                 label = "intergenic"
             else:
                 continue
