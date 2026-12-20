@@ -1,4 +1,5 @@
 import pytest
+
 from security.scanners.input_security import (
     safe_child_path,
     validate_fasta,
