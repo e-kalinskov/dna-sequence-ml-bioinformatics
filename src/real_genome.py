@@ -83,3 +83,24 @@ def build_labeled_windows(
                 "group": block_start // block_size,
             })
     return windows
+
+
+def canonical_kmer_tokens(sequence: str, k: int = 3) -> list[str]:
+    """Return strand-invariant k-mer tokens using reverse-complement canonicalization.
+
+    Each k-mer and its reverse complement map to the lexicographically smaller
+    representation. This prevents a purely arbitrary reference-strand choice
+    from creating distinct features for the same double-stranded DNA motif.
+    """
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValueError("k must be a positive integer")
+    seq = sequence.upper()
+    if set(seq) - set("ACGT"):
+        raise ValueError("sequence must contain only unambiguous A/C/G/T bases")
+    complement = str.maketrans("ACGT", "TGCA")
+    tokens = []
+    for index in range(len(seq) - k + 1):
+        word = seq[index:index + k]
+        reverse = word.translate(complement)[::-1]
+        tokens.append(min(word, reverse))
+    return tokens
